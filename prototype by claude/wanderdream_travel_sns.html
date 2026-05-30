@@ -1,0 +1,388 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: transparent; }
+
+  .app { display: flex; flex-direction: column; height: 680px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; background: var(--color-background-primary); }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); flex-shrink: 0; }
+  .logo { font-size: 15px; font-weight: 500; color: var(--color-text-primary); letter-spacing: -0.3px; }
+  .logo span { color: #1D9E75; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab { padding: 5px 14px; font-size: 13px; border: 0.5px solid transparent; border-radius: var(--border-radius-md); cursor: pointer; background: transparent; color: var(--color-text-secondary); transition: all 0.15s; }
+  .nav-tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-tertiary); font-weight: 500; }
+  .nav-tab:hover:not(.active) { background: var(--color-background-secondary); }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #E1F5EE; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: #0F6E56; }
+
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  .map-panel { flex: 1; position: relative; background: #f0f4f8; overflow: hidden; }
+  .map-svg { width: 100%; height: 100%; }
+  .map-pin { cursor: pointer; transition: transform 0.2s; }
+  .map-pin:hover { transform: scale(1.2); }
+  .pin-tooltip { position: absolute; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 12px; pointer-events: none; display: none; z-index: 10; min-width: 140px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .pin-tooltip .pt-name { font-weight: 500; font-size: 13px; color: var(--color-text-primary); }
+  .pin-tooltip .pt-user { color: var(--color-text-secondary); margin-top: 2px; }
+  .pin-tooltip .pt-tag { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+  .tag-dream { background: #E1F5EE; color: #0F6E56; }
+  .tag-been { background: #E6F1FB; color: #185FA5; }
+  .map-legend { position: absolute; bottom: 12px; left: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 11px; display: flex; gap: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; color: var(--color-text-secondary); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .sidebar { width: 280px; border-left: 0.5px solid var(--color-border-tertiary); display: flex; flex-direction: column; background: var(--color-background-primary); flex-shrink: 0; }
+  .sidebar-header { padding: 12px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: space-between; }
+  .sidebar-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .feed-tabs { display: flex; gap: 4px; }
+  .feed-tab { padding: 4px 10px; font-size: 12px; border: 0.5px solid transparent; border-radius: var(--border-radius-md); cursor: pointer; background: transparent; color: var(--color-text-secondary); transition: all 0.15s; }
+  .feed-tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-tertiary); font-weight: 500; }
+  .feed-tab:hover:not(.active) { background: var(--color-background-secondary); }
+
+  .feed { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .feed::-webkit-scrollbar { width: 4px; }
+  .feed::-webkit-scrollbar-thumb { background: var(--color-border-tertiary); border-radius: 2px; }
+
+  .post-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 12px; cursor: pointer; transition: border-color 0.15s; }
+  .post-card:hover { border-color: var(--color-border-secondary); }
+  .post-card.selected { border-color: #1D9E75; }
+  .post-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .post-avatar { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; flex-shrink: 0; }
+  .post-meta { flex: 1; min-width: 0; }
+  .post-user { font-size: 12px; font-weight: 500; color: var(--color-text-primary); }
+  .post-time { font-size: 11px; color: var(--color-text-tertiary); }
+  .post-destination { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .post-reason { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; margin-bottom: 8px; }
+  .post-footer { display: flex; align-items: center; justify-content: space-between; }
+  .like-btn { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--color-text-secondary); background: none; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 4px 10px; cursor: pointer; transition: all 0.15s; }
+  .like-btn.liked { color: #D85A30; border-color: #F0997B; background: #FAECE7; }
+  .like-btn:hover:not(.liked) { background: var(--color-background-secondary); }
+  .post-tag { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 99px; }
+
+  .add-panel { border-top: 0.5px solid var(--color-border-tertiary); padding: 12px; }
+  .add-btn { width: 100%; padding: 8px; font-size: 13px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; background: transparent; color: var(--color-text-primary); display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s; }
+  .add-btn:hover { background: var(--color-background-secondary); }
+
+  .modal-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.3); z-index: 20; display: flex; align-items: center; justify-content: center; }
+  .modal { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 20px; width: 320px; }
+  .modal-title { font-size: 14px; font-weight: 500; margin-bottom: 14px; color: var(--color-text-primary); }
+  .modal label { font-size: 12px; color: var(--color-text-secondary); display: block; margin-bottom: 4px; margin-top: 10px; }
+  .modal input, .modal textarea, .modal select { width: 100%; font-size: 13px; padding: 7px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-family: var(--font-sans); resize: none; }
+  .modal textarea { height: 70px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .btn-primary { flex: 1; padding: 8px; font-size: 13px; border: none; border-radius: var(--border-radius-md); cursor: pointer; background: #1D9E75; color: white; font-weight: 500; transition: opacity 0.15s; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-cancel { padding: 8px 16px; font-size: 13px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; background: transparent; color: var(--color-text-secondary); }
+  .btn-cancel:hover { background: var(--color-background-secondary); }
+
+  .trend-bar { padding: 8px 16px; border-top: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); font-size: 11px; color: var(--color-text-secondary); display: flex; align-items: center; gap: 8px; flex-shrink: 0; overflow: hidden; }
+  .trend-label { font-weight: 500; color: var(--color-text-primary); white-space: nowrap; }
+  .trend-items { display: flex; gap: 8px; overflow: hidden; }
+  .trend-item { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+  .trend-dot { width: 6px; height: 6px; border-radius: 50%; background: #1D9E75; flex-shrink: 0; }
+
+  .ai-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: #0F6E56; background: #E1F5EE; padding: 2px 7px; border-radius: 99px; }
+  .loading-dots { display: inline-flex; gap: 3px; align-items: center; }
+  .loading-dots span { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: dot-bounce 1.2s infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot-bounce { 0%,80%,100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+
+  .alarm-bar { padding: 8px 16px; background: #FAEEDA; border-bottom: 0.5px solid #FAC775; font-size: 12px; color: #633806; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .alarm-actions { display: flex; gap: 6px; }
+  .alarm-btn { padding: 3px 10px; font-size: 11px; border-radius: var(--border-radius-md); cursor: pointer; border: 0.5px solid #FAC775; background: transparent; color: #633806; font-weight: 500; transition: all 0.15s; }
+  .alarm-btn:hover { background: #FAC775; }
+  .alarm-dismiss { background: none; border: none; cursor: pointer; color: #854F0B; font-size: 14px; padding: 0 4px; }
+</style>
+
+<h2 class="sr-only">WanderDream — travel dream and experience social platform prototype</h2>
+
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="logo">wander<span>dream</span></div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchView('map')">Map</button>
+      <button class="nav-tab" onclick="switchView('trends')">Trends</button>
+    </div>
+    <div class="topbar-right">
+      <div class="avatar">YK</div>
+    </div>
+  </div>
+
+  <div class="alarm-bar" id="alarm-bar">
+    <span>🔔 3 months ago you dreamed of <strong>Kyoto</strong>. Still dreaming?</span>
+    <div class="alarm-actions">
+      <button class="alarm-btn" onclick="handleAlarm('yes')">Still dreaming ✓</button>
+      <button class="alarm-btn" onclick="handleAlarm('no')">Not anymore</button>
+      <button class="alarm-dismiss" onclick="dismissAlarm()">✕</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="map-panel" id="map-panel">
+      <svg class="map-svg" viewBox="0 0 520 380" id="world-map">
+        <rect width="520" height="380" fill="#dde8f0"/>
+        <g fill="#c5d8e8" stroke="#b8ccd8" stroke-width="0.5">
+          <ellipse cx="80" cy="160" rx="65" ry="70"/>
+          <ellipse cx="75" cy="230" rx="55" ry="55"/>
+          <ellipse cx="200" cy="130" rx="90" ry="55"/>
+          <ellipse cx="200" cy="195" rx="75" ry="50"/>
+          <ellipse cx="310" cy="145" rx="35" ry="45"/>
+          <ellipse cx="355" cy="160" rx="30" ry="35"/>
+          <ellipse cx="350" cy="210" rx="40" ry="30"/>
+          <ellipse cx="385" cy="240" rx="35" ry="40"/>
+          <ellipse cx="420" cy="130" rx="50" ry="70"/>
+          <ellipse cx="430" cy="220" rx="30" ry="40"/>
+          <ellipse cx="460" cy="285" rx="30" ry="25"/>
+          <ellipse cx="130" cy="300" rx="40" ry="30"/>
+          <ellipse cx="200" cy="320" rx="30" ry="25"/>
+        </g>
+        <text x="80" y="158" font-size="7" fill="#8fa8b8" text-anchor="middle" font-family="var(--font-sans)">North America</text>
+        <text x="80" y="238" font-size="7" fill="#8fa8b8" text-anchor="middle" font-family="var(--font-sans)">South America</text>
+        <text x="200" y="128" font-size="7" fill="#8fa8b8" text-anchor="middle" font-family="var(--font-sans)">Europe</text>
+        <text x="200" y="195" font-size="7" fill="#8fa8b8" text-anchor="middle" font-family="var(--font-sans)">Africa</text>
+        <text x="370" y="165" font-size="7" fill="#8fa8b8" text-anchor="middle" font-family="var(--font-sans)">Asia</text>
+        <text x="430" y="225" font-size="7" fill="#8fa8b8" text-anchor="middle" font-family="var(--font-sans)">SE Asia</text>
+        <text x="450" y="290" font-size="7" fill="#8fa8b8" text-anchor="middle" font-family="var(--font-sans)">Australia</text>
+      </svg>
+      <div class="pin-tooltip" id="pin-tooltip">
+        <div class="pt-name" id="tt-name"></div>
+        <div class="pt-user" id="tt-user"></div>
+        <div class="pt-tag" id="tt-tag"></div>
+      </div>
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div>Dream</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#185FA5"></div>Been there</div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Feed</span>
+        <div class="feed-tabs">
+          <button class="feed-tab active" onclick="switchFeed('dream')">Dream</button>
+          <button class="feed-tab" onclick="switchFeed('been')">Been there</button>
+        </div>
+      </div>
+      <div class="feed" id="feed"></div>
+      <div class="add-panel">
+        <button class="add-btn" onclick="openModal()">
+          <i class="ti ti-plus" aria-hidden="true"></i>
+          Add destination
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="trend-bar" id="trend-bar">
+    <span class="trend-label">Trending:</span>
+    <div class="trend-items" id="trend-items"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;">
+  <div class="modal">
+    <div class="modal-title">Add a destination</div>
+    <label>Type</label>
+    <select id="post-type">
+      <option value="dream">Dream trip</option>
+      <option value="been">Been there</option>
+    </select>
+    <label>Destination</label>
+    <input type="text" id="post-dest" placeholder="e.g. Kyoto, Japan" />
+    <label>Why? <span class="ai-badge"><i class="ti ti-sparkles" aria-hidden="true"></i> AI will enhance</span></label>
+    <textarea id="post-reason" placeholder="Tell us why this place calls to you..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" id="submit-btn" onclick="submitPost()">Post</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const USERS = [
+  { id: 1, name: "Yuna K.", initials: "YK", bg: "#E1F5EE", color: "#0F6E56" },
+  { id: 2, name: "Min J.", initials: "MJ", bg: "#E6F1FB", color: "#185FA5" },
+  { id: 3, name: "Sara L.", initials: "SL", bg: "#FAECE7", color: "#993C1D" },
+  { id: 4, name: "Tom R.", initials: "TR", bg: "#EEEDFE", color: "#534AB7" },
+  { id: 5, name: "Hana P.", initials: "HP", bg: "#FBEAF0", color: "#993556" },
+];
+
+const PIN_COORDS = {
+  "Kyoto": { x: 430, y: 155 }, "Paris": { x: 195, y: 115 },
+  "Patagonia": { x: 115, y: 295 }, "Iceland": { x: 155, y: 80 },
+  "Morocco": { x: 185, y: 175 }, "New York": { x: 85, y: 140 },
+  "Bali": { x: 415, y: 235 }, "Santorini": { x: 230, y: 145 },
+  "Tokyo": { x: 440, y: 145 }, "Cape Town": { x: 220, y: 275 },
+  "Lisbon": { x: 165, y: 135 }, "Machu Picchu": { x: 105, y: 255 },
+  "Sydney": { x: 455, y: 285 }, "Seoul": { x: 435, y: 148 },
+};
+
+let posts = [
+  { id: 1, user: USERS[1], type: "dream", dest: "Kyoto, Japan", reason: "The contrast of ancient temples and neon-lit streets feels like time travel.", likes: 12, liked: false, time: "2d ago" },
+  { id: 2, user: USERS[2], type: "dream", dest: "Patagonia, Argentina", reason: "Nothing compares to the raw scale of Torres del Paine. It humbles you.", likes: 8, liked: false, time: "3d ago" },
+  { id: 3, user: USERS[3], type: "been", dest: "Santorini, Greece", reason: "Watched the sunset from Oia. Worth every cliché people warned me about.", likes: 21, liked: true, time: "1w ago" },
+  { id: 4, user: USERS[4], type: "dream", dest: "Iceland", reason: "Northern lights, geysers, and roads that go nowhere. The isolation is the point.", likes: 15, liked: false, time: "4d ago" },
+  { id: 5, user: USERS[0], type: "been", dest: "Bali, Indonesia", reason: "Rice terraces at dawn, motorbike through Ubud. Left a piece of me there.", likes: 9, liked: false, time: "2w ago" },
+  { id: 6, user: USERS[1], type: "dream", dest: "Morocco", reason: "Djemaa el-Fna at dusk, the smell of tagine and spices. I need this.", likes: 6, liked: false, time: "5d ago" },
+];
+
+let currentFeed = "dream";
+let currentView = "map";
+let selectedPost = null;
+
+function switchView(v) {
+  currentView = v;
+  document.querySelectorAll(".nav-tab").forEach((t,i) => t.classList.toggle("active", (i===0&&v==="map")||(i===1&&v==="trends")));
+  if (v === "trends") sendPrompt("Show me the current travel trend analysis based on the WanderDream feed data — which destinations are trending and why.");
+}
+
+function switchFeed(type) {
+  currentFeed = type;
+  document.querySelectorAll(".feed-tab").forEach((t,i) => t.classList.toggle("active", (i===0&&type==="dream")||(i===1&&type==="been")));
+  renderFeed();
+}
+
+function renderFeed() {
+  const feed = document.getElementById("feed");
+  const filtered = posts.filter(p => p.type === currentFeed);
+  feed.innerHTML = filtered.map(p => `
+    <div class="post-card ${selectedPost===p.id?'selected':''}" id="post-${p.id}" onclick="selectPost(${p.id})">
+      <div class="post-header">
+        <div class="post-avatar" style="background:${p.user.bg};color:${p.user.color}">${p.user.initials}</div>
+        <div class="post-meta">
+          <div class="post-user">${p.user.name}</div>
+          <div class="post-time">${p.time}</div>
+        </div>
+        <span class="post-tag ${p.type==='dream'?'tag-dream':'tag-been'}">${p.type==='dream'?'Dream':'Been'}</span>
+      </div>
+      <div class="post-destination">
+        <i class="ti ti-map-pin" style="font-size:14px;color:${p.type==='dream'?'#1D9E75':'#185FA5'}" aria-hidden="true"></i>
+        ${p.dest}
+      </div>
+      <div class="post-reason">${p.reason}</div>
+      <div class="post-footer">
+        <button class="like-btn ${p.liked?'liked':''}" onclick="toggleLike(event,${p.id})">
+          <i class="ti ${p.liked?'ti-heart':'ti-heart'}" aria-hidden="true"></i>
+          ${p.likes}
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function selectPost(id) {
+  selectedPost = id;
+  renderFeed();
+  const post = posts.find(p => p.id === id);
+  if (post) highlightPin(post.dest.split(",")[0].trim());
+}
+
+function toggleLike(e, id) {
+  e.stopPropagation();
+  const post = posts.find(p => p.id === id);
+  if (post) { post.liked = !post.liked; post.likes += post.liked ? 1 : -1; }
+  renderFeed();
+  renderTrends();
+}
+
+function renderPins() {
+  const svg = document.getElementById("world-map");
+  document.querySelectorAll(".map-pin").forEach(p => p.remove());
+  posts.forEach(post => {
+    const key = post.dest.split(",")[0].trim();
+    const coord = PIN_COORDS[key];
+    if (!coord) return;
+    const color = post.type === "dream" ? "#1D9E75" : "#185FA5";
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "map-pin");
+    g.setAttribute("transform", `translate(${coord.x},${coord.y})`);
+    g.innerHTML = `<circle r="6" fill="${color}" opacity="0.85"/><circle r="3" fill="white"/>`;
+    g.addEventListener("mouseenter", (e) => showTooltip(e, post, coord));
+    g.addEventListener("mouseleave", hideTooltip);
+    g.addEventListener("click", () => { selectedPost = post.id; currentFeed = post.type; document.querySelectorAll(".feed-tab").forEach((t,i)=>t.classList.toggle("active",(i===0&&post.type==="dream")||(i===1&&post.type==="been"))); renderFeed(); setTimeout(()=>document.getElementById("post-"+post.id)?.scrollIntoView({behavior:"smooth",block:"nearest"}),50); });
+    svg.appendChild(g);
+  });
+}
+
+function showTooltip(e, post, coord) {
+  const tt = document.getElementById("pin-tooltip");
+  document.getElementById("tt-name").textContent = post.dest;
+  document.getElementById("tt-user").textContent = post.user.name;
+  const tag = document.getElementById("tt-tag");
+  tag.textContent = post.type === "dream" ? "Dream" : "Been there";
+  tag.className = "pt-tag " + (post.type === "dream" ? "tag-dream" : "tag-been");
+  tt.style.display = "block";
+  tt.style.left = Math.min(coord.x + 10, 300) + "px";
+  tt.style.top = (coord.y - 30) + "px";
+}
+function hideTooltip() { document.getElementById("pin-tooltip").style.display = "none"; }
+
+function highlightPin(name) {
+  const coord = PIN_COORDS[name];
+  if (!coord) return;
+}
+
+function renderTrends() {
+  const counts = {};
+  posts.forEach(p => { const k = p.dest.split(",")[0].trim(); counts[k] = (counts[k]||0) + p.likes + 1; });
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  document.getElementById("trend-items").innerHTML = sorted.map(([name]) => `<span class="trend-item"><span class="trend-dot"></span>${name}</span>`).join("");
+}
+
+function openModal() { document.getElementById("modal").style.display = "flex"; document.getElementById("post-dest").focus(); }
+function closeModal() { document.getElementById("modal").style.display = "none"; document.getElementById("post-dest").value=""; document.getElementById("post-reason").value=""; }
+
+async function submitPost() {
+  const type = document.getElementById("post-type").value;
+  const dest = document.getElementById("post-dest").value.trim();
+  const reason = document.getElementById("post-reason").value.trim();
+  if (!dest) return;
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-dots"><span></span><span></span><span></span></span>';
+
+  let enhancedReason = reason || "A place that calls to me.";
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: "You enhance short travel reason notes into vivid, evocative 1-2 sentence descriptions. Keep the user's voice and sentiment. Return ONLY the enhanced text, nothing else.",
+        messages: [{ role: "user", content: `Destination: ${dest}\nType: ${type==="dream"?"Dream trip":"Been there"}\nReason: ${reason || "(no reason given — create something fitting and poetic)"}` }]
+      })
+    });
+    const data = await res.json();
+    if (data.content?.[0]?.text) enhancedReason = data.content[0].text.trim();
+  } catch(e) {}
+
+  const destKey = dest.split(",")[0].trim();
+  if (!PIN_COORDS[destKey]) {
+    const allCoords = Object.values(PIN_COORDS);
+    PIN_COORDS[destKey] = { x: 100 + Math.random()*320, y: 90 + Math.random()*200 };
+  }
+
+  posts.unshift({ id: Date.now(), user: USERS[0], type, dest, reason: enhancedReason, likes: 0, liked: false, time: "just now" });
+  closeModal();
+  btn.disabled = false;
+  btn.textContent = "Post";
+  currentFeed = type;
+  document.querySelectorAll(".feed-tab").forEach((t,i)=>t.classList.toggle("active",(i===0&&type==="dream")||(i===1&&type==="been")));
+  renderFeed();
+  renderPins();
+  renderTrends();
+}
+
+function handleAlarm(ans) {
+  if (ans === "yes") { dismissAlarm(); }
+  else { posts = posts.filter(p => !(p.user.id===1 && p.dest.includes("Kyoto"))); dismissAlarm(); renderFeed(); renderPins(); renderTrends(); }
+}
+function dismissAlarm() { document.getElementById("alarm-bar").style.display = "none"; }
+
+renderFeed();
+renderPins();
+renderTrends();
+</script>
